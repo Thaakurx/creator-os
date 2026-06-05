@@ -189,5 +189,104 @@
       })));
   }
 
-  ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+  // ---------- Login Gate ----------
+  function LoginGate() {
+    const USERS = (window.CREATOR_OS_USERS) || [];
+    const [authed, setAuthed] = React.useState(() => sessionStorage.getItem("cos_auth") === "1");
+    const [login, setLogin] = React.useState("");
+    const [pass, setPass]   = React.useState("");
+    const [err, setErr]     = React.useState("");
+    const [loading, setLoading] = React.useState(false);
+
+    if (authed) return React.createElement(App);
+
+    function handleSubmit(e) {
+      e.preventDefault();
+      setErr("");
+      setLoading(true);
+      const id = login.trim().toLowerCase();
+      const match = USERS.find(
+        (u) => (u.email.toLowerCase() === id || u.username.toLowerCase() === id) && u.password === pass
+      );
+      setTimeout(() => {
+        setLoading(false);
+        if (match) {
+          sessionStorage.setItem("cos_auth", "1");
+          setAuthed(true);
+        } else {
+          setErr("Incorrect credentials. Try again.");
+        }
+      }, 400);
+    }
+
+    return React.createElement("div", {
+      style: {
+        minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center",
+        background: "var(--bg, #0f0f0f)", fontFamily: "var(--font-ui, system-ui)",
+      }
+    },
+      React.createElement("div", {
+        style: {
+          width: 360, padding: "40px 36px", borderRadius: 16,
+          background: "var(--surface, #1a1a1a)", border: "1px solid var(--border, #2a2a2a)",
+          boxShadow: "0 24px 60px rgba(0,0,0,.4)",
+        }
+      },
+        React.createElement("div", { style: { marginBottom: 28, textAlign: "center" } },
+          React.createElement("div", {
+            style: {
+              width: 48, height: 48, borderRadius: 14, background: "var(--accent, #10b981)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              margin: "0 auto 14px",
+            }
+          },
+            React.createElement("svg", { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "#fff", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
+              React.createElement("path", { d: "M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2 0-2.7a2 2 0 0 0-3 0zM12 15l-3-3a22 22 0 0 1 8-10c2 0 3 1 3 3a22 22 0 0 1-10 8zM9 12H4s.5-2.8 2-4 5 0 5 0M12 15v5s2.8-.5 4-2 0-5 0-5" })
+            )
+          ),
+          React.createElement("h1", { style: { margin: 0, fontSize: 22, fontWeight: 700, color: "var(--text, #f0f0f0)" } }, "Creator OS"),
+          React.createElement("p", { style: { margin: "4px 0 0", fontSize: 13, color: "var(--text-2, #888)" } }, "Sign in to continue")
+        ),
+        React.createElement("form", { onSubmit: handleSubmit },
+          React.createElement("div", { style: { marginBottom: 12 } },
+            React.createElement("label", { style: { display: "block", fontSize: 12, fontWeight: 600, color: "var(--text-2, #888)", marginBottom: 6, textTransform: "uppercase", letterSpacing: ".05em" } }, "Email or username"),
+            React.createElement("input", {
+              type: "text", value: login, onChange: (e) => setLogin(e.target.value),
+              placeholder: "you@example.com or username",
+              autoFocus: true, required: true,
+              style: {
+                width: "100%", boxSizing: "border-box", padding: "10px 12px", borderRadius: 8,
+                border: "1px solid var(--border, #2a2a2a)", background: "var(--bg, #0f0f0f)",
+                color: "var(--text, #f0f0f0)", fontSize: 14, outline: "none",
+              }
+            })
+          ),
+          React.createElement("div", { style: { marginBottom: 20 } },
+            React.createElement("label", { style: { display: "block", fontSize: 12, fontWeight: 600, color: "var(--text-2, #888)", marginBottom: 6, textTransform: "uppercase", letterSpacing: ".05em" } }, "Password"),
+            React.createElement("input", {
+              type: "password", value: pass, onChange: (e) => setPass(e.target.value),
+              placeholder: "••••••••",
+              required: true,
+              style: {
+                width: "100%", boxSizing: "border-box", padding: "10px 12px", borderRadius: 8,
+                border: "1px solid var(--border, #2a2a2a)", background: "var(--bg, #0f0f0f)",
+                color: "var(--text, #f0f0f0)", fontSize: 14, outline: "none",
+              }
+            })
+          ),
+          err && React.createElement("p", { style: { margin: "0 0 14px", fontSize: 13, color: "#f43f5e", textAlign: "center" } }, err),
+          React.createElement("button", {
+            type: "submit", disabled: loading,
+            style: {
+              width: "100%", padding: "11px", borderRadius: 8, border: "none", cursor: "pointer",
+              background: "var(--accent, #10b981)", color: "#fff", fontSize: 14, fontWeight: 600,
+              opacity: loading ? .7 : 1, transition: "opacity .15s",
+            }
+          }, loading ? "Signing in…" : "Sign in")
+        )
+      )
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(LoginGate));
 })();
