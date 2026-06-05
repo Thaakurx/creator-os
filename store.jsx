@@ -1,8 +1,11 @@
 /* Central Store — single source of truth for all content.
-   Live state + localStorage persistence + activity logging.
+   Live state + localStorage persistence + MySQL API sync.
    window.Store (imperative API) and window.useStore (React hook). */
 (function () {
   const LS_KEY = "creatoros_state_v2";
+  // Set these in your index.html config block after uploading to Hostinger
+  const API_URL = (window.CREATOR_OS_API_URL) || "";
+  const API_SECRET = (window.CREATOR_OS_API_SECRET) || "";
   const G = (window.DATA && window.DATA.G) || {};
 
   const gradKeys = Object.keys(G);
@@ -96,8 +99,49 @@
     } catch (e) {}
     return seed();
   }
-  function persist() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
+  function persist() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+    scheduleAPISave();
+  }
   function emit() { persist(); listeners.forEach((l) => l()); }
+
+  // ---------- API sync ----------
+  let _saveTimer = null;
+  function scheduleAPISave() {
+    if (!API_URL) return;
+    clearTimeout(_saveTimer);
+    _saveTimer = setTimeout(saveToAPI, 1500);
+  }
+
+  async function saveToAPI() {
+    if (!API_URL) return;
+    try {
+      await fetch(API_URL + "?action=save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-COS-Secret": API_SECRET },
+        body: JSON.stringify(state),
+      });
+    } catch (e) {}
+  }
+
+  async function syncFromAPI() {
+    if (!API_URL) return;
+    try {
+      const res = await fetch(API_URL + "?action=load", {
+        headers: { "X-COS-Secret": API_SECRET },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.cards) {
+        state = data;
+        try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+        listeners.forEach((l) => l());
+      }
+    } catch (e) {}
+  }
+
+  // Load from API shortly after startup (localStorage already shown instantly)
+  setTimeout(syncFromAPI, 300);
 
   function set(updater) {
     state = typeof updater === "function" ? updater(state) : { ...state, ...updater };
